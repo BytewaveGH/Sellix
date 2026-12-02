@@ -26,7 +26,8 @@ const Steps = ({ kind }: { kind: Exclude<InstallKind, 'prompt' | null> }) =>
   kind === 'ios' ? (
     <ol className="mt-1.5 list-decimal pl-4 space-y-1">
       <li>
-        Tap <Share className="inline h-3.5 w-3.5 -mt-0.5" aria-label="Share" /> in Safari (at the bottom of the screen; on newer iPhones it’s under <b>•••</b>)
+        Tap <Share className="inline h-3.5 w-3.5 -mt-0.5" aria-label="Share" /> in Safari (at the bottom of the screen; on newer iPhones
+        it’s under <b>•••</b>)
       </li>
       <li>
         Choose <b>Add to Home Screen</b> <SquarePlus className="inline h-3.5 w-3.5 -mt-0.5" aria-hidden />
@@ -106,10 +107,6 @@ export const GetAppButton = ({ className, style }: { className?: string; style?:
   const [help, setHelp] = useState(false)
   if (!kind || !publicApp) return null
   const icon = document.head.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href') || '/icons/icon-192.png'
-  // The system share sheet, opened from the page (iPhones have it; some
-  // computers too). It's where Add to Home Screen lives in Safari.
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
-  const share = () => void navigator.share({ title: publicApp.name, url: window.location.href }).catch(() => {})
 
   return (
     <>
@@ -152,15 +149,6 @@ export const GetAppButton = ({ className, style }: { className?: string; style?:
               <div className="mt-3 rounded-xl bg-stone-50 px-3 py-2 text-sm text-stone-600">
                 <Steps kind={kind} />
               </div>
-              {kind === 'ios' && canShare && (
-                <button
-                  type="button"
-                  onClick={share}
-                  className="mt-3 h-11 w-full rounded-xl bg-stone-900 text-sm font-semibold text-white inline-flex items-center justify-center gap-2"
-                >
-                  <Share className="h-4 w-4" /> Open the Share menu
-                </button>
-              )}
               <p className="mt-2 text-xs text-stone-400">
                 {kind === 'ios' ? 'Apple only lets you add websites this way — it takes two taps.' : 'Your browser adds it from its menu.'}
               </p>

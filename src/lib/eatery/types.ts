@@ -341,6 +341,10 @@ export type ExpenseCategory = 'rent' | 'staff' | 'utilities' | 'gas' | 'transpor
 export interface Expense {
   id: number
   restaurantId: number
+  // What the money went on, in the owner's own words ("Pepper grinding", "Okada to market").
+  // Older records may not have one: fall back to the category's label.
+  name?: string
+  // A preset group when the name matches one, else 'other'.
   category: ExpenseCategory
   amount: number
   date: string

@@ -22,6 +22,8 @@ import { RoomTypeForm } from '@/app/[locale]/(real-estate)/real-estate/_componen
 import { ALL_PRIVATE, ALL_SHARED } from '@/app/[locale]/(real-estate)/real-estate/_logics/constants'
 import { createLocalSource, createMemoryFileStore, setLocalFileStore } from '@/app/[locale]/(real-estate)/real-estate/_logics/data-source'
 import DocumentsPage from '@/app/[locale]/(real-estate)/real-estate/documents/page'
+import TenantsPage from '@/app/[locale]/(real-estate)/real-estate/tenants/page'
+import { SpreadsheetImport } from '@/app/[locale]/(real-estate)/real-estate/_components/spreadsheet-import'
 import { generateUnits, todayISO } from '@/app/[locale]/(real-estate)/real-estate/_logics/calc'
 import type { Unit } from '@/app/[locale]/(real-estate)/real-estate/_logics/types'
 
@@ -369,5 +371,44 @@ describe('land, building projects and documents (local data)', () => {
     await waitFor(async () => expect(await db().list('documents')).toHaveLength(1))
     expect((await db().list('documents'))[0]).toMatchObject({ category: 'indenture', propertyId: plot.id, fileName: 'indenture.pdf' })
     expect(await screen.findByRole('button', { name: 'Share on WhatsApp' })).toBeTruthy()
+  })
+})
+
+
+describe('spreadsheet import (local data)', () => {
+  it('the tenants page offers Import and Export', async () => {
+    await seedCompound()
+    withQuery(<TenantsPage />)
+    expect(await screen.findByRole('button', { name: 'Import' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy()
+  })
+
+  it('pasted tenants show what will happen, then move in with their advance', async () => {
+    await seedCompound()
+    withQuery(<SpreadsheetImport kind="tenants" open onOpenChange={() => {}} />)
+    const paste = await screen.findByLabelText('Or paste from a spreadsheet')
+    // Copied from a spreadsheet: tab-separated.
+    fireEvent.change(paste, {
+      target: {
+        value: [
+          ['name', 'phone', 'unit', 'moveIn', 'paidEvery', 'advancePaid'],
+          ['Kwame Mensah', '024 123 4567', 'Room 3', '01/03/2025', '1 year advance', '7200'],
+          ['Adwoa Sika', '', '', '', '', ''],
+        ]
+          .map((r) => r.join('\t'))
+          .join('\n'),
+      },
+    })
+    const preview = await screen.findByRole('list', { name: 'Import preview' })
+    await waitFor(() => expect(within(preview).getByText(/moves into Room 3 from 2025-03-01, ₵600\/month, ₵7200 paid/)).toBeTruthy())
+    expect(within(preview).getByText('Row 3: needs a phone number')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import 2 records' }))
+    await waitFor(async () => expect(await db().list('payments')).toHaveLength(1))
+    const [tenant] = await db().list('tenants')
+    const [lease] = await db().list('leases')
+    expect(tenant).toMatchObject({ fullName: 'Kwame Mensah', phone: '024 123 4567' })
+    expect(lease).toMatchObject({ tenantId: tenant.id, startDate: '2025-03-01', monthlyRent: 600, billingCycleMonths: 12 })
+    expect((await db().list('payments'))[0]).toMatchObject({ leaseId: lease.id, amount: 7200, paidOn: '2025-03-01' })
   })
 })

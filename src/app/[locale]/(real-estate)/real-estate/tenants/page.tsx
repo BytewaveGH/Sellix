@@ -11,6 +11,7 @@ import { money, plural, shortDate } from '../_logics/format'
 import type { Tenant } from '../_logics/types'
 import { Avatar, Badge, Button, Card, EmptyState, ErrorNote, LoadingGrid, PageHeader, RENT } from '../_components/ui'
 import { MoveInForm, PaymentForm, TenantForm } from '../_components/forms/tenancy-forms'
+import { SpreadsheetButtons } from '../_components/spreadsheet-import'
 
 type Filter = 'all' | RentStatus | 'no-unit'
 
@@ -75,14 +76,19 @@ export default function TenantsPage() {
         title="Tenants"
         description="Everyone renting from you, and where their rent stands."
         actions={
-          canEdit && (
+          p.can.read('lettings') && (
             <>
-              <Button variant="secondary" icon={UserPlus} onClick={() => setEditing(null)}>
-                Add tenant
-              </Button>
-              <Button icon={KeyRound} onClick={() => setMoveIn(true)}>
-                Move tenant in
-              </Button>
+              <SpreadsheetButtons kind="tenants" canImport={canEdit} />
+              {canEdit && (
+                <>
+                  <Button variant="secondary" icon={UserPlus} onClick={() => setEditing(null)}>
+                    Add tenant
+                  </Button>
+                  <Button icon={KeyRound} onClick={() => setMoveIn(true)}>
+                    Move tenant in
+                  </Button>
+                </>
+              )}
             </>
           )
         }

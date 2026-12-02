@@ -6,7 +6,7 @@ import { AlertTriangle, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Card, SectionTitle } from '@/components/kit/ui'
 import { Segmented } from '@/components/kit/form'
-import { expenseLabel, itemProfit, periodRange, profitReport, stockStatus, type Period } from '@/lib/eatery/costing'
+import { itemProfit, periodRange, profitReport, stockStatus, type Period } from '@/lib/eatery/costing'
 import { formatMoney } from '@/lib/eatery/menu'
 import type { OwnerData } from '@/lib/eatery/hooks'
 import type { Restaurant } from '@/lib/eatery/types'
@@ -148,7 +148,7 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
         )}
       </div>
 
-      {(items.length > 0 || rep.expensesByCategory.length > 0) && (
+      {(items.length > 0 || rep.expensesByName.length > 0) && (
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           {items.length > 0 && (
             <div>
@@ -177,13 +177,13 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
               </table>
             </div>
           )}
-          {rep.expensesByCategory.length > 0 && (
+          {rep.expensesByName.length > 0 && (
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-stone-400 mb-2">Running costs</p>
               <ul className="space-y-1.5 text-sm">
-                {rep.expensesByCategory.map((e) => (
-                  <li key={e.category} className="flex justify-between">
-                    <span className="text-stone-700">{expenseLabel(e.category)}</span>
+                {rep.expensesByName.map((e) => (
+                  <li key={e.name} className="flex justify-between gap-3">
+                    <span className="min-w-0 truncate text-stone-700">{e.name}</span>
                     <span className="tabular-nums font-semibold text-stone-900">{money(e.amount)}</span>
                   </li>
                 ))}

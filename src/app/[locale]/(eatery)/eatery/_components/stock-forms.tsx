@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/kit/ui'
 import { Drawer, Field, FormGrid, Input, Segmented, Select, Textarea, Toggle, toNum } from '@/components/kit/form'
 import { useEateryActions } from '@/lib/eatery/hooks'
-import { EXPENSE_CATEGORIES, averageCost, itemCost, margin, recipeWarnings } from '@/lib/eatery/costing'
+import { EXPENSE_CATEGORIES, averageCost, expenseCategoryFor, expenseName, itemCost, margin, recipeWarnings } from '@/lib/eatery/costing'
 import { formatMoney } from '@/lib/eatery/menu'
 import {
   PURCHASE_UNITS,
@@ -1053,14 +1053,17 @@ export const ExpenseForm = ({
   onOpenChange,
   restaurant,
   expense,
+  pastNames = [],
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   restaurant: Restaurant
   expense: Expense | null
+  // Names used before, newest first: offered as one-tap picks.
+  pastNames?: string[]
 }) => {
   const actions = useEateryActions()
-  const [category, setCategory] = useState<ExpenseCategory>('rent')
+  const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(today())
   const [note, setNote] = useState('')
@@ -1068,7 +1071,7 @@ export const ExpenseForm = ({
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (!open) return
-    setCategory(expense?.category ?? 'gas')
+    setName(expense ? expenseName(expense) : '')
     setAmount(expense ? String(expense.amount) : '')
     setDate(expense?.date ?? today())
     setNote(expense?.note ?? '')
@@ -1076,12 +1079,26 @@ export const ExpenseForm = ({
     actions.clearError()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, expense])
-  const problem = !(toNum(amount) > 0) ? 'Enter the amount' : null
+  const problem = !name.trim() ? 'Say what the expense was for' : !(toNum(amount) > 0) ? 'Enter the amount' : null
+  // Presets first, then the owner's own names that aren't presets.
+  const picks = useMemo(() => {
+    const seen = new Set<string>()
+    const out: string[] = []
+    for (const n of [...EXPENSE_CATEGORIES.filter((c) => c.value !== 'other').map((c) => c.label), ...pastNames]) {
+      const k = n.trim().toLowerCase()
+      if (!k || seen.has(k)) continue
+      seen.add(k)
+      out.push(n.trim())
+    }
+    return out.slice(0, 20)
+  }, [pastNames])
   const submit = async () => {
     setTried(true)
     if (problem) return
     setSaving(true)
-    const body = { restaurantId: restaurant.id, category, amount: toNum(amount), date, note: note.trim() || undefined }
+    const n = name.trim().slice(0, 80)
+    const category: ExpenseCategory = expenseCategoryFor(n)
+    const body = { restaurantId: restaurant.id, name: n, category, amount: toNum(amount), date, note: note.trim() || undefined }
     try {
       if (expense) await actions.update('expenses', expense.id, body)
       else await actions.create('expenses', body)
@@ -1111,22 +1128,33 @@ export const ExpenseForm = ({
       }
     >
       <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kind of expense">
-          {EXPENSE_CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              role="radio"
-              aria-checked={category === c.value}
-              onClick={() => setCategory(c.value)}
-              className={cn(
-                'h-9 rounded-full border px-3 text-xs font-semibold',
-                category === c.value ? 'border-endeavour bg-endeavour/10 text-endeavour' : 'border-stone-200 text-stone-600'
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
+        <Field label="What was it for?" htmlFor="ex-name">
+          <Input
+            id="ex-name"
+            value={name}
+            maxLength={80}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Pepper grinding, Okada to market, Gas refill"
+          />
+        </Field>
+        <div className="-mt-2 flex flex-wrap gap-1.5" aria-label="Quick picks">
+          {picks.map((p) => {
+            const on = p.toLowerCase() === name.trim().toLowerCase()
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setName(p)}
+                className={cn(
+                  'h-9 rounded-full border px-3 text-xs font-semibold',
+                  on ? 'border-endeavour bg-endeavour/10 text-endeavour' : 'border-stone-200 text-stone-600'
+                )}
+              >
+                {p}
+              </button>
+            )
+          })}
         </div>
         <FormGrid>
           <Field label="Amount" htmlFor="ex-amount">

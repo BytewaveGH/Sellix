@@ -14,6 +14,7 @@ import type { RentPayment } from '../_logics/types'
 import { Badge, Button, Card, EmptyState, ErrorNote, LoadingGrid, PageHeader, RENT, SectionTitle, StatCard } from '../_components/ui'
 import { ConfirmDialog } from '../_components/form'
 import { PaymentForm } from '../_components/forms/tenancy-forms'
+import { SpreadsheetButtons } from '../_components/spreadsheet-import'
 
 export default function RentPage() {
   const p = usePortfolio()
@@ -49,10 +50,15 @@ export default function RentPage() {
         title="Rent & payments"
         description="Who has paid, who is due, and every payment received."
         actions={
-          canEdit && (
-            <Button icon={Wallet} onClick={() => setPayLease(null)}>
-              Record payment
-            </Button>
+          p.can.read('lettings') && (
+            <>
+              <SpreadsheetButtons kind="payments" canImport={canEdit} />
+              {canEdit && (
+                <Button icon={Wallet} onClick={() => setPayLease(null)}>
+                  Record payment
+                </Button>
+              )}
+            </>
           )
         }
       />

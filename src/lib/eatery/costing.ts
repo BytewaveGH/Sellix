@@ -52,6 +52,11 @@ export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 export const expenseLabel = (c: ExpenseCategory) => EXPENSE_CATEGORIES.find((x) => x.value === c)?.label ?? c
+// The name to show: what the owner typed, else the preset's label.
+export const expenseName = (e: Pick<Expense, 'name' | 'category'>) => e.name?.trim() || expenseLabel(e.category)
+// A typed name that matches a preset (any case) files under it; anything else is 'other'.
+export const expenseCategoryFor = (name: string): ExpenseCategory =>
+  EXPENSE_CATEGORIES.find((c) => c.label.toLowerCase() === name.trim().toLowerCase())?.value ?? 'other'
 
 // Starting ingredient lists per kind of place (name, unit, typical cost per unit in GHS).
 export const INGREDIENT_SUGGESTIONS: Partial<Record<CategoryKey, [string, IngredientUnit, number][]>> = {
@@ -175,7 +180,8 @@ export interface ProfitReport {
   netMargin: number
   // Sold lines with no recipe: their cost isn't counted.
   uncostedLines: number
-  expensesByCategory: { category: ExpenseCategory; amount: number }[]
+  // Grouped by the expense's name (case-insensitive), biggest first.
+  expensesByName: { name: string; amount: number }[]
   byChannel: { online: number; counter: number }
 }
 
@@ -198,8 +204,14 @@ export const profitReport = (
   const spentOnStock = round2(moves.filter((m) => m.type === 'purchase').reduce((s, m) => s + m.totalCost, 0))
   const exp = data.expenses.filter((e) => inRange(e.date, from, to))
   const expenses = round2(exp.reduce((s, e) => s + e.amount, 0))
-  const byCat = new Map<ExpenseCategory, number>()
-  exp.forEach((e) => byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount))
+  const byName = new Map<string, { name: string; amount: number }>()
+  exp.forEach((e) => {
+    const name = expenseName(e)
+    const k = name.toLowerCase()
+    const cur = byName.get(k) ?? { name, amount: 0 }
+    cur.amount += e.amount
+    byName.set(k, cur)
+  })
   const grossProfit = round2(sales - costOfGoods)
   const netProfit = round2(grossProfit - waste - expenses)
   return {
@@ -214,9 +226,10 @@ export const profitReport = (
     grossMargin: sales ? grossProfit / sales : 0,
     netMargin: sales ? netProfit / sales : 0,
     uncostedLines: orders.reduce((s, o) => s + o.lines.filter((l) => !isCosted(l, recipeByItem)).length, 0),
-    expensesByCategory: EXPENSE_CATEGORIES.map((c) => ({ category: c.value, amount: round2(byCat.get(c.value) ?? 0) })).filter(
-      (c) => c.amount > 0
-    ),
+    expensesByName: Array.from(byName.values())
+      .map((x) => ({ name: x.name, amount: round2(x.amount) }))
+      .filter((x) => x.amount > 0)
+      .sort((a, b) => b.amount - a.amount),
     byChannel: {
       online: round2(orders.filter((o) => o.channel !== 'counter').reduce((s, o) => s + o.total, 0)),
       counter: round2(orders.filter((o) => o.channel === 'counter').reduce((s, o) => s + o.total, 0)),
