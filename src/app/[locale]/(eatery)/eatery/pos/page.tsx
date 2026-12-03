@@ -658,6 +658,7 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
         item={sheetItem}
         now={now}
         onClose={() => setSheetItem(null)}
+        quickPick
         onAdd={(line) => {
           add(key, line)
           setSheetItem(null)
