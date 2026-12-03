@@ -549,11 +549,17 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
                     <div
                       className={cn(
                         'flex w-full flex-col rounded-2xl border bg-white text-left shadow-sm',
-                        item.status === 'available' ? 'border-stone-200' : item.status === 'sold-out' ? 'border-rose-200' : 'border-stone-200 opacity-60'
+                        item.status === 'available'
+                          ? 'border-stone-200'
+                          : item.status === 'sold-out'
+                            ? 'border-rose-200'
+                            : 'border-stone-200 opacity-60'
                       )}
                       style={{ fontFamily: 'var(--font-mulish), system-ui, sans-serif', color: '#1c1917' }}
                     >
-                      <span className="line-clamp-2 min-h-[2.5rem] px-3 pt-2.5 text-sm font-bold leading-tight text-stone-900">{item.name}</span>
+                      <span className="line-clamp-2 min-h-[2.5rem] px-3 pt-2.5 text-sm font-bold leading-tight text-stone-900">
+                        {item.name}
+                      </span>
                       <span className="grid grid-cols-3 gap-1 p-2" role="radiogroup" aria-label={`${item.name} availability`}>
                         {STATUS_PICKS.map((p) => {
                           const on = item.status === p.value
@@ -658,7 +664,6 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
         item={sheetItem}
         now={now}
         onClose={() => setSheetItem(null)}
-        quickPick
         onAdd={(line) => {
           add(key, line)
           setSheetItem(null)

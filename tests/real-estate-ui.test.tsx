@@ -374,7 +374,6 @@ describe('land, building projects and documents (local data)', () => {
   })
 })
 
-
 describe('spreadsheet import (local data)', () => {
   it('the tenants page offers Import and Export', async () => {
     await seedCompound()

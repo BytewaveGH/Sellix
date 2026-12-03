@@ -49,7 +49,8 @@ const norm = (s: string) =>
     .trim()
     .toLowerCase()
     .replace(/[\s_\-()./:]+/g, '')
-const same = (a: string | undefined, b: string | undefined) => (a ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === (b ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+const same = (a: string | undefined, b: string | undefined) =>
+  (a ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === (b ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 
 // Undo the quote toCsv puts before a cell that looks like a formula ('+233…).
 const unguard = (s: string) => s.trim().replace(/^'(?=[=+\-@])/, '')
@@ -62,7 +63,11 @@ const readTable = (text: string, headers: Record<string, string>, need: string[]
   if (!table.length) return { rows: [], error: 'There’s nothing in it' }
   const cols = table[0].map((h) => headers[norm(h)])
   const missing = need.filter((n) => !cols.includes(n))
-  if (missing.length) return { rows: [], error: `The first row must name the columns — it needs ${missing.join(' and ')}. Download the sample to see the layout of ${what}.` }
+  if (missing.length)
+    return {
+      rows: [],
+      error: `The first row must name the columns — it needs ${missing.join(' and ')}. Download the sample to see the layout of ${what}.`,
+    }
   const rows = table.slice(1).map((r, i) => {
     const row = { line: i + 2 } as Row
     cols.forEach((c, j) => {
@@ -129,7 +134,11 @@ export const phoneKey = (s: string | undefined) => {
   return d.length >= 9 ? d.slice(-9) : d
 }
 
-const pick = <T extends string>(options: { value: T; label: string }[], s: string | undefined, extra: Record<string, T> = {}): T | undefined | null => {
+const pick = <T extends string>(
+  options: { value: T; label: string }[],
+  s: string | undefined,
+  extra: Record<string, T> = {}
+): T | undefined | null => {
   const t = norm(s ?? '')
   if (!t) return undefined
   return options.find((o) => norm(o.value) === t || norm(o.label) === t)?.value ?? extra[t] ?? null
@@ -153,15 +162,50 @@ const ID_WORDS: Record<string, NonNullable<Tenant['idType']>> = {
   license: 'drivers-license',
   licence: 'drivers-license',
 }
-const METHOD_WORDS: Record<string, PaymentMethod> = { momo: 'momo', mobilemoney: 'momo', mtnmomo: 'momo', bank: 'bank', banktransfer: 'bank', transfer: 'bank', cheque: 'bank', cash: 'cash' }
-const MODE_WORDS: Record<string, RentalMode> = { longterm: 'long-term', monthly: 'long-term', rent: 'long-term', shortstay: 'short-stay', nightly: 'short-stay', airbnb: 'short-stay' }
+const METHOD_WORDS: Record<string, PaymentMethod> = {
+  momo: 'momo',
+  mobilemoney: 'momo',
+  mtnmomo: 'momo',
+  bank: 'bank',
+  banktransfer: 'bank',
+  transfer: 'bank',
+  cheque: 'bank',
+  cash: 'cash',
+}
+const MODE_WORDS: Record<string, RentalMode> = {
+  longterm: 'long-term',
+  monthly: 'long-term',
+  rent: 'long-term',
+  shortstay: 'short-stay',
+  nightly: 'short-stay',
+  airbnb: 'short-stay',
+}
 const AVAILABILITY: { value: UnitAvailability; label: string }[] = [
   { value: 'available', label: 'Available' },
   { value: 'maintenance', label: 'Under maintenance' },
   { value: 'unlisted', label: 'Unlisted' },
 ]
-const AVAILABILITY_WORDS: Record<string, UnitAvailability> = { maintenance: 'maintenance', repairs: 'maintenance', underrepair: 'maintenance', hidden: 'unlisted', notlisted: 'unlisted', vacant: 'available', free: 'available' }
-const TYPE_WORDS: Record<string, PropertyType> = { compound: 'compound-house', apartment: 'apartment-building', apartments: 'apartment-building', flats: 'apartment-building', airbnb: 'short-stay', house: 'single-family', home: 'single-family', shop: 'commercial', office: 'commercial', plot: 'land' }
+const AVAILABILITY_WORDS: Record<string, UnitAvailability> = {
+  maintenance: 'maintenance',
+  repairs: 'maintenance',
+  underrepair: 'maintenance',
+  hidden: 'unlisted',
+  notlisted: 'unlisted',
+  vacant: 'available',
+  free: 'available',
+}
+const TYPE_WORDS: Record<string, PropertyType> = {
+  compound: 'compound-house',
+  apartment: 'apartment-building',
+  apartments: 'apartment-building',
+  flats: 'apartment-building',
+  airbnb: 'short-stay',
+  house: 'single-family',
+  home: 'single-family',
+  shop: 'commercial',
+  office: 'commercial',
+  plot: 'land',
+}
 
 const amount = (n: number | undefined) => (n === undefined ? '' : String(Math.round(n * 100) / 100))
 
@@ -182,7 +226,21 @@ const findUnit = (propertyName: string, unitName: string, units: Unit[], propert
 
 // ── Properties & units ──────────────────────────────────────────────────────
 
-export const UNIT_COLUMNS = ['property', 'type', 'address', 'city', 'region', 'unit', 'roomType', 'rentalMode', 'monthlyRent', 'nightlyRate', 'maxGuests', 'availability', 'notes'] as const
+export const UNIT_COLUMNS = [
+  'property',
+  'type',
+  'address',
+  'city',
+  'region',
+  'unit',
+  'roomType',
+  'rentalMode',
+  'monthlyRent',
+  'nightlyRate',
+  'maxGuests',
+  'availability',
+  'notes',
+] as const
 
 const UNIT_HEADERS: Record<string, string> = {
   property: 'property',
@@ -245,9 +303,37 @@ export const unitsToCsv = (properties: Property[], units: Unit[], unitTypes: Uni
 
 export const UNITS_SAMPLE = toCsv([
   [...UNIT_COLUMNS],
-  ['Asokwa Compound', 'Compound house', 'Plot 12, Asokwa', 'Kumasi', 'Ashanti', 'Room 1', 'Single room', 'Long-term rent', '450', '', '', 'Available', ''],
+  [
+    'Asokwa Compound',
+    'Compound house',
+    'Plot 12, Asokwa',
+    'Kumasi',
+    'Ashanti',
+    'Room 1',
+    'Single room',
+    'Long-term rent',
+    '450',
+    '',
+    '',
+    'Available',
+    '',
+  ],
   ['Asokwa Compound', '', '', '', '', 'Room 2', 'Chamber & hall', '', '800', '', '', '', 'Has a porch'],
-  ['East Legon Flats', 'Apartment building', '14 Lagos Ave', 'Accra', 'Greater Accra', 'Flat A1', '', 'Short stay (nightly)', '', '600', '2', '', ''],
+  [
+    'East Legon Flats',
+    'Apartment building',
+    '14 Lagos Ave',
+    'Accra',
+    'Greater Accra',
+    'Flat A1',
+    '',
+    'Short stay (nightly)',
+    '',
+    '600',
+    '2',
+    '',
+    '',
+  ],
 ])
 
 type PropertyBody = Omit<Property, 'id'>
@@ -281,7 +367,11 @@ export const planUnitsImport = (text: string, p: { properties: Property[]; units
     }
     const type = pick(PROPERTY_TYPES, r.type, TYPE_WORDS)
     if (type === null) {
-      skip(`“${r.type}” isn’t a property type (try ${PROPERTY_TYPES.slice(0, 3).map((t) => t.label).join(', ')}…)`)
+      skip(
+        `“${r.type}” isn’t a property type (try ${PROPERTY_TYPES.slice(0, 3)
+          .map((t) => t.label)
+          .join(', ')}…)`
+      )
       continue
     }
     // The property: an existing one, one this file already adds, or a new one.
@@ -297,7 +387,8 @@ export const planUnitsImport = (text: string, p: { properties: Property[]; units
       if (r.address && r.address !== existing.address) change.address = r.address
       if (r.city && r.city !== existing.city) change.city = r.city
       if (r.region && r.region !== (existing.region ?? '')) change.region = r.region
-      if (Object.keys(change).length && !propChanges.has(existing.id)) propNotes.push(`updates ${Object.keys(change).join(', ')} of ${existing.name}`)
+      if (Object.keys(change).length && !propChanges.has(existing.id))
+        propNotes.push(`updates ${Object.keys(change).join(', ')} of ${existing.name}`)
       if (Object.keys(change).length) propChanges.set(existing.id, change)
     } else {
       const key = norm(r.property)
@@ -305,7 +396,13 @@ export const planUnitsImport = (text: string, p: { properties: Property[]; units
       if (!made) {
         made = {
           key,
-          body: { name: r.property, type: type ?? 'compound-house', address: r.address ?? '', city: r.city ?? '', ...(r.region ? { region: r.region } : {}) },
+          body: {
+            name: r.property,
+            type: type ?? 'compound-house',
+            address: r.address ?? '',
+            city: r.city ?? '',
+            ...(r.region ? { region: r.region } : {}),
+          },
         }
         newProps.set(key, made)
         propNotes.push(`new ${propertyTypeLabel(made.body.type).toLowerCase()}`)
@@ -315,7 +412,12 @@ export const planUnitsImport = (text: string, p: { properties: Property[]; units
     }
 
     if (!r.unit) {
-      out.preview.push({ line: r.line, label, action: propNotes.length ? (existing ? 'update' : 'create') : 'same', detail: propNotes.join('; ') || 'No change' })
+      out.preview.push({
+        line: r.line,
+        label,
+        action: propNotes.length ? (existing ? 'update' : 'create') : 'same',
+        detail: propNotes.join('; ') || 'No change',
+      })
       continue
     }
     if (propertyType === 'land') {
@@ -370,7 +472,9 @@ export const planUnitsImport = (text: string, p: { properties: Property[]; units
         line: r.line,
         label,
         action: keys.length || propNotes.length ? 'update' : 'same',
-        detail: [keys.length ? `changes ${keys.map((k) => UNIT_LABELS[k] ?? k).join(', ')}` : '', ...notes].filter(Boolean).join('; ') || 'No change',
+        detail:
+          [keys.length ? `changes ${keys.map((k) => UNIT_LABELS[k] ?? k).join(', ')}` : '', ...notes].filter(Boolean).join('; ') ||
+          'No change',
       })
       continue
     }
@@ -390,7 +494,9 @@ export const planUnitsImport = (text: string, p: { properties: Property[]; units
       line: r.line,
       label,
       action: 'create',
-      detail: [rentalMode === 'long-term' ? `₵${amount(body.monthlyRent)}/month` : `₵${amount(body.nightlyRate)}/night`, ...notes].join('; '),
+      detail: [rentalMode === 'long-term' ? `₵${amount(body.monthlyRent)}/month` : `₵${amount(body.nightlyRate)}/night`, ...notes].join(
+        '; '
+      ),
     })
   }
 
@@ -517,7 +623,11 @@ const TENANT_HEADERS: Record<string, string> = {
 // Each tenant's most relevant tenancy: current or upcoming, else the latest.
 const tenancyOf = (tenantId: number, leases: Lease[], on: string) => {
   const mine = leases.filter((l) => l.tenantId === tenantId)
-  return mine.find((l) => leaseState(l, on) === 'active') ?? mine.find((l) => leaseState(l, on) === 'upcoming') ?? [...mine].sort((a, b) => (a.startDate < b.startDate ? 1 : -1))[0]
+  return (
+    mine.find((l) => leaseState(l, on) === 'active') ??
+    mine.find((l) => leaseState(l, on) === 'upcoming') ??
+    [...mine].sort((a, b) => (a.startDate < b.startDate ? 1 : -1))[0]
+  )
 }
 
 export const tenantsToCsv = (p: { tenants: Tenant[]; leases: Lease[]; units: Unit[]; properties: Property[] }, on: string) => {
@@ -553,8 +663,46 @@ export const tenantsToCsv = (p: { tenants: Tenant[]; leases: Lease[]; units: Uni
 
 export const TENANTS_SAMPLE = toCsv([
   [...TENANT_COLUMNS],
-  ['Ama Mensah', '024 412 3456', 'ama@example.com', 'Ghana Card', 'GHA-712345678-9', 'Nurse', 'Kwame Mensah', '020 111 2222', 'Asokwa Compound', 'Room 1', '01/03/2025', '28/02/2026', '450', '1 year advance', '450', '5400', 'Mobile money', ''],
-  ['Kofi Boateng', '055 987 6543', '', '', '', 'Trader', '', '', 'Asokwa Compound', 'Room 2', '15/06/2025', '', '800', 'Every 6 months', '0', '4800', 'Cash', 'Pays on the 15th'],
+  [
+    'Ama Mensah',
+    '024 412 3456',
+    'ama@example.com',
+    'Ghana Card',
+    'GHA-712345678-9',
+    'Nurse',
+    'Kwame Mensah',
+    '020 111 2222',
+    'Asokwa Compound',
+    'Room 1',
+    '01/03/2025',
+    '28/02/2026',
+    '450',
+    '1 year advance',
+    '450',
+    '5400',
+    'Mobile money',
+    '',
+  ],
+  [
+    'Kofi Boateng',
+    '055 987 6543',
+    '',
+    '',
+    '',
+    'Trader',
+    '',
+    '',
+    'Asokwa Compound',
+    'Room 2',
+    '15/06/2025',
+    '',
+    '800',
+    'Every 6 months',
+    '0',
+    '4800',
+    'Cash',
+    'Pays on the 15th',
+  ],
   ['Esi Owusu', '027 555 0101', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'Waiting for a room'],
 ])
 
@@ -584,7 +732,13 @@ const TENANT_LABELS: Record<string, string> = {
   emergencyContactPhone: 'emergency phone',
   notes: 'notes',
 }
-const LEASE_LABELS: Record<string, string> = { startDate: 'move-in', endDate: 'end date', monthlyRent: 'rent', billingCycleMonths: 'how often paid', securityDeposit: 'deposit' }
+const LEASE_LABELS: Record<string, string> = {
+  startDate: 'move-in',
+  endDate: 'end date',
+  monthlyRent: 'rent',
+  billingCycleMonths: 'how often paid',
+  securityDeposit: 'deposit',
+}
 
 export const planTenantsImport = (
   text: string,
@@ -628,7 +782,8 @@ export const planTenantsImport = (
       const change: Partial<TenantBody> = {}
       if (!same(existing.fullName, r.name)) change.fullName = r.name
       if (r.phone && phoneKey(existing.phone) !== key) change.phone = r.phone
-      for (const [k, v] of Object.entries(fields)) if (v !== ((existing as unknown as Record<string, unknown>)[k] ?? '')) (change as Record<string, unknown>)[k] = v
+      for (const [k, v] of Object.entries(fields))
+        if (v !== ((existing as unknown as Record<string, unknown>)[k] ?? '')) (change as Record<string, unknown>)[k] = v
       const keys = Object.keys(change)
       if (keys.length) {
         tenantChanges.set(existing.id, { ...tenantChanges.get(existing.id), ...change })
@@ -679,7 +834,9 @@ export const planTenantsImport = (
                     ? 'the lease ends before it starts'
                     : null
       const lease =
-        'id' in ref ? p.leases.find((l) => l.tenantId === (ref as { id: number }).id && l.unitId === unit.id && leaseState(l, today) !== 'ended') : undefined
+        'id' in ref
+          ? p.leases.find((l) => l.tenantId === (ref as { id: number }).id && l.unitId === unit.id && leaseState(l, today) !== 'ended')
+          : undefined
       if (bad) notes.push(`not moved in: ${bad}`)
       else if (lease) {
         const change: Partial<LeaseBody> = {}
@@ -699,7 +856,10 @@ export const planTenantsImport = (
       else {
         const holder = p.leases.find((l) => l.unitId === unit.id && leaseState(l, today) !== 'ended')
         const monthlyRent = rent ?? unit.monthlyRent
-        if (holder) notes.push(`not moved in: ${unit.name} is already let to ${p.tenants.find((t) => t.id === holder.tenantId)?.fullName ?? 'someone'}`)
+        if (holder)
+          notes.push(
+            `not moved in: ${unit.name} is already let to ${p.tenants.find((t) => t.id === holder.tenantId)?.fullName ?? 'someone'}`
+          )
         else if (taken.has(unit.id)) notes.push(`not moved in: ${unit.name} is already given to ${taken.get(unit.id)} further up`)
         else if (!(monthlyRent > 0)) notes.push('not moved in: needs the monthly rent')
         else {
@@ -715,7 +875,14 @@ export const planTenantsImport = (
               securityDeposit: deposit ?? 0,
             },
             ...(advance
-              ? { advance: { amount: advance, paidOn: start <= today ? start : today, method: method ?? 'cash', note: 'Advance at move-in' } }
+              ? {
+                  advance: {
+                    amount: advance,
+                    paidOn: start <= today ? start : today,
+                    method: method ?? 'cash',
+                    note: 'Advance at move-in',
+                  },
+                }
               : {}),
           })
           if (action === 'same') action = 'create'
@@ -794,7 +961,13 @@ const PAYMENT_HEADERS: Record<string, string> = {
   notes: 'note',
 }
 
-export const paymentsToCsv = (p: { payments: RentPayment[]; leases: Lease[]; tenants: Tenant[]; units: Unit[]; properties: Property[] }) => {
+export const paymentsToCsv = (p: {
+  payments: RentPayment[]
+  leases: Lease[]
+  tenants: Tenant[]
+  units: Unit[]
+  properties: Property[]
+}) => {
   const leaseById = new Map(p.leases.map((l) => [l.id, l]))
   const tenantById = new Map(p.tenants.map((t) => [t.id, t]))
   const unitById = new Map(p.units.map((u) => [u.id, u]))
@@ -867,7 +1040,11 @@ export const planPaymentsImport = (
     const byName = p.tenants.filter((t) => same(t.fullName, r.tenant))
     const tenant = (key && p.tenants.find((t) => phoneKey(t.phone) === key)) || (byName.length === 1 ? byName[0] : undefined)
     if (!tenant) {
-      skip(byName.length > 1 ? `more than one tenant is called ${r.tenant} — add their phone number` : `no tenant ${r.tenant || r.phone} — import them on Tenants first`)
+      skip(
+        byName.length > 1
+          ? `more than one tenant is called ${r.tenant} — add their phone number`
+          : `no tenant ${r.tenant || r.phone} — import them on Tenants first`
+      )
       continue
     }
     let leases = p.leases.filter((l) => l.tenantId === tenant.id)
@@ -894,7 +1071,12 @@ export const planPaymentsImport = (
     const lease = candidates[0]
     const dup = `${lease.id}|${paidOn}|${money}`
     if (seen.has(dup)) {
-      out.preview.push({ line: r.line, label: tenant.fullName, action: 'same', detail: `₵${amount(money)} on ${paidOn} is already recorded` })
+      out.preview.push({
+        line: r.line,
+        label: tenant.fullName,
+        action: 'same',
+        detail: `₵${amount(money)} on ${paidOn} is already recorded`,
+      })
       continue
     }
     seen.add(dup)
@@ -907,7 +1089,12 @@ export const planPaymentsImport = (
       ...(r.note ? { note: r.note } : {}),
     })
     const unit = p.units.find((u) => u.id === lease.unitId)
-    out.preview.push({ line: r.line, label: tenant.fullName, action: 'create', detail: `₵${amount(money)} on ${paidOn}${unit ? ` · ${unit.name}` : ''}` })
+    out.preview.push({
+      line: r.line,
+      label: tenant.fullName,
+      action: 'create',
+      detail: `₵${amount(money)} on ${paidOn}${unit ? ` · ${unit.name}` : ''}`,
+    })
   }
   out.todo = out.creates.length
   return out
@@ -919,4 +1106,8 @@ export const runPaymentsImport = async (plan: PaymentsPlan, w: Writer): Promise<
 }
 
 // "Asokwa Compound" → "asokwa-compound-tenants-2025-03-01.csv"
-export const csvName = (what: string, on: string) => `${what.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${on}.csv`
+export const csvName = (what: string, on: string) =>
+  `${what
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}-${on}.csv`
