@@ -10,6 +10,7 @@ import { PROPERTY_TYPES } from '../_logics/constants'
 import { Button, EmptyState, ErrorNote, LoadingGrid, PageHeader } from '../_components/ui'
 import { PropertyCard } from '../_components/cards'
 import { PropertyForm } from '../_components/forms/property-form'
+import { SpreadsheetButtons } from '../_components/spreadsheet-import'
 
 export default function PropertiesPage() {
   const p = usePortfolio()
@@ -32,9 +33,12 @@ export default function PropertiesPage() {
         title="Properties"
         description="Every building you own or manage, with its rooms and how they’re let."
         actions={
-          <Button icon={Plus} onClick={() => setOpen(true)}>
-            Add property
-          </Button>
+          <>
+            <SpreadsheetButtons kind="units" canImport={p.can.write('catalog')} />
+            <Button icon={Plus} onClick={() => setOpen(true)}>
+              Add property
+            </Button>
+          </>
         }
       />
       {p.error && <ErrorNote message={p.error} />}

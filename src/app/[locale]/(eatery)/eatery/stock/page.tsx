@@ -7,11 +7,12 @@ import { Button, Card, EmptyState, PageHeader, StatCard } from '@/components/kit
 import { ConfirmDialog } from '@/components/kit/form'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEateryActions, useNow, type OwnerData } from '@/lib/eatery/hooks'
-import { expenseLabel, itemCost, margin, periodRange, stockStatus } from '@/lib/eatery/costing'
+import { expenseName, itemCost, margin, periodRange, stockStatus } from '@/lib/eatery/costing'
 import { amount, costLabels, fromTemplate, stockLabel, templatesFor } from '@/lib/eatery/units'
 import { formatMoney } from '@/lib/eatery/menu'
 import type { Expense, Ingredient, MenuItem, PackagingRule, Restaurant, StockMoveType } from '@/lib/eatery/types'
 import { EateryFrame, RestaurantSwitcher } from '../_components/frame'
+import { DailyExpenseSheet, ExpenseTrends } from '../_components/expenses'
 import {
   ExpenseForm,
   IngredientForm,
@@ -332,9 +333,12 @@ const StockScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
         </TabsContent>
 
         <TabsContent value="expenses" className="mt-4">
-          <div className="flex justify-end mb-3">
-            <Button icon={Plus} onClick={() => setExpenseForm({ expense: null })}>
-              Record expense
+          <DailyExpenseSheet o={o} now={now} />
+          <ExpenseTrends o={o} now={now} />
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-[15px] font-bold text-stone-900">All expenses</h2>
+            <Button variant="secondary" icon={Plus} onClick={() => setExpenseForm({ expense: null })}>
+              Record a one-off expense
             </Button>
           </div>
           {o.expenses.length === 0 ? (
@@ -348,7 +352,7 @@ const StockScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
               {o.expenses.map((e) => (
                 <div key={e.id} className="flex items-center gap-3 px-4 py-3">
                   <button type="button" onClick={() => setExpenseForm({ expense: e })} className="min-w-0 flex-1 text-left">
-                    <p className="font-semibold text-stone-900">{expenseLabel(e.category)}</p>
+                    <p className="font-semibold text-stone-900">{expenseName(e)}</p>
                     <p className="text-xs text-stone-500">
                       {new Date(`${e.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
                       {e.note ? ` · ${e.note}` : ''}
@@ -357,8 +361,8 @@ const StockScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
                   <p className="font-extrabold tabular-nums text-stone-900">{formatMoney(e.amount, r.currency)}</p>
                   <button
                     type="button"
-                    aria-label={`Delete ${expenseLabel(e.category)} expense`}
-                    onClick={() => setConfirm({ kind: 'expenses', id: e.id, label: `${expenseLabel(e.category)} expense` })}
+                    aria-label={`Delete ${expenseName(e)} expense`}
+                    onClick={() => setConfirm({ kind: 'expenses', id: e.id, label: `${expenseName(e)} expense` })}
                     className="h-9 w-9 flex items-center justify-center rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -461,6 +465,7 @@ const StockScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
         onOpenChange={(v) => !v && setExpenseForm(null)}
         restaurant={r}
         expense={expenseForm?.expense ?? null}
+        pastNames={o.expenses.map((e) => expenseName(e))}
       />
       <ConfirmDialog
         open={!!confirm}

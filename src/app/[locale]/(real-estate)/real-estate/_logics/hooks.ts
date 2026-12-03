@@ -206,6 +206,16 @@ export const useRealEstateActions = (opts: { inline?: boolean } = {}) => {
       }, 'Couldn’t save.'),
     update: <R extends ResourceName>(r: R, id: number, body: Partial<Omit<ResourceMap[R], 'id'>>) =>
       run(() => source.update(r, id, body), 'Couldn’t save changes.'),
+    // Many writes (a spreadsheet import), then one refresh. What was saved
+    // before a failure stays saved; the lists refresh either way.
+    batch: async <T>(fn: (w: Pick<DataSource, 'create' | 'update'>) => Promise<T>, failMsg = 'Couldn’t finish the import.') => {
+      try {
+        return await run(() => fn(source), failMsg)
+      } catch (err) {
+        void refresh()
+        throw err
+      }
+    },
     // `inline` when called from a ConfirmDialog, which shows a conflict in place.
     remove: (r: ResourceName, id: number, o: { inline?: boolean } = {}) =>
       run(() => source.remove(r, id), 'Couldn’t delete.', o.inline ?? opts.inline),

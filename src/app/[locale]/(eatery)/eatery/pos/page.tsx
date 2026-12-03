@@ -7,13 +7,17 @@ import {
   Bike,
   CheckCircle2,
   CreditCard,
+  Eye,
+  EyeOff,
   Minus,
   Plus,
   Printer,
   Search,
+  SlidersHorizontal,
   ShoppingBag,
   Smartphone,
   Trash2,
+  Ban,
   UtensilsCrossed,
   X,
 } from 'lucide-react'
@@ -24,7 +28,7 @@ import { apiErrorMessage } from '@/lib/api-error'
 import { useCart, useCartLines } from '@/lib/eatery/cart'
 import { useEateryActions, useNow, type OwnerData } from '@/lib/eatery/hooks'
 import { formatMoney, itemAvailability, priceOrder } from '@/lib/eatery/menu'
-import type { MenuItem, Order, Restaurant, StorefrontBundle } from '@/lib/eatery/types'
+import type { ItemStatus, MenuItem, Order, Restaurant, StorefrontBundle } from '@/lib/eatery/types'
 import { ItemSheet } from '@/components/eatery/item-sheet'
 import { fromPrice } from '@/components/eatery/menu-view'
 import { ItemArt, ThemeScope } from '@/components/eatery/theme-scope'
@@ -120,6 +124,12 @@ const Incoming = ({
     </section>
   )
 
+const STATUS_PICKS: { value: ItemStatus; label: string; icon: typeof Eye; on: string }[] = [
+  { value: 'available', label: 'Available', icon: Eye, on: 'bg-emerald-600 text-white' },
+  { value: 'sold-out', label: 'Sold out', icon: Ban, on: 'bg-rose-600 text-white' },
+  { value: 'hidden', label: 'Hidden', icon: EyeOff, on: 'bg-stone-700 text-white' },
+]
+
 const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
   const r = o.restaurant
   const params = useParams()
@@ -147,6 +157,10 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
   const [done, setDone] = useState<(Order & { accessKey?: string }) | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const [ticketOpen, setTicketOpen] = useState(false)
+  // Availability mode: the kitchen says "jollof is finished" → mark it sold out from here.
+  const [manage, setManage] = useState(false)
+  const [statusBusy, setStatusBusy] = useState<number | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
 
   const bundle: StorefrontBundle = useMemo(
     () => ({
@@ -168,7 +182,21 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
   useEffect(() => setError(null), [lines.length])
 
   const q = query.trim().toLowerCase()
-  const shown = bundle.items.filter((i) => (category === 'all' || i.categoryId === category) && (!q || i.name.toLowerCase().includes(q)))
+  const setStatus = async (item: MenuItem, status: ItemStatus) => {
+    if (item.status === status) return
+    setStatusError(null)
+    setStatusBusy(item.id)
+    try {
+      await actions.update('items', item.id, { status })
+    } catch (e) {
+      setStatusError(apiErrorMessage(e, `Couldn’t update ${item.name}`))
+    } finally {
+      setStatusBusy(null)
+    }
+  }
+  // Hidden items only show while managing availability, so they can be brought back.
+  const pool = manage ? o.items : bundle.items
+  const shown = pool.filter((i) => (category === 'all' || i.categoryId === category) && (!q || i.name.toLowerCase().includes(q)))
 
   const tap = (item: MenuItem) => {
     if (item.optionGroups.length || item.combo) setSheetItem(item)
@@ -447,8 +475,29 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
             Counter <span className="text-base font-semibold text-stone-400">· {r.name}</span>
           </h1>
           <RecentSales orders={o.orders} restaurant={r} now={now} locale={locale} />
+          <button
+            type="button"
+            aria-pressed={manage}
+            onClick={() => {
+              setManage((v) => !v)
+              setStatusError(null)
+            }}
+            className={cn(
+              'flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-bold',
+              manage ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 ring-1 ring-stone-200'
+            )}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {manage ? 'Done' : 'Availability'}
+          </button>
           <SoundToggle sound={sound} onToggle={() => void toggle()} />
         </div>
+        {manage && (
+          <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200">
+            Tap a meal’s button to mark it available, sold out or hidden. It changes on the menu and online straight away.
+            {statusError && <span className="mt-1 block font-semibold text-rose-700">{statusError}</span>}
+          </p>
+        )}
         <Incoming
           orders={waiting}
           currency={r.currency}
@@ -494,6 +543,43 @@ const PosScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
             {shown.map((item) => {
               const a = itemAvailability(item, categoryById.get(item.categoryId), now)
               const inTicket = lines.filter((l) => l.itemId === item.id).reduce((s, l) => s + l.quantity, 0)
+              if (manage)
+                return (
+                  <li key={item.id}>
+                    <div
+                      className={cn(
+                        'flex w-full flex-col rounded-2xl border bg-white text-left shadow-sm',
+                        item.status === 'available' ? 'border-stone-200' : item.status === 'sold-out' ? 'border-rose-200' : 'border-stone-200 opacity-60'
+                      )}
+                      style={{ fontFamily: 'var(--font-mulish), system-ui, sans-serif', color: '#1c1917' }}
+                    >
+                      <span className="line-clamp-2 min-h-[2.5rem] px-3 pt-2.5 text-sm font-bold leading-tight text-stone-900">{item.name}</span>
+                      <span className="grid grid-cols-3 gap-1 p-2" role="radiogroup" aria-label={`${item.name} availability`}>
+                        {STATUS_PICKS.map((p) => {
+                          const on = item.status === p.value
+                          const Icon = p.icon
+                          return (
+                            <button
+                              key={p.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              disabled={statusBusy === item.id}
+                              onClick={() => void setStatus(item, p.value)}
+                              className={cn(
+                                'flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] font-bold disabled:opacity-50',
+                                on ? p.on : 'bg-stone-50 text-stone-500 ring-1 ring-stone-200'
+                              )}
+                            >
+                              <Icon className="h-4 w-4" />
+                              {p.label}
+                            </button>
+                          )
+                        })}
+                      </span>
+                    </div>
+                  </li>
+                )
               return (
                 <li key={item.id}>
                   <button
