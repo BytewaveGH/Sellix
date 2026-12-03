@@ -18,6 +18,11 @@ import {
 import type { MenuItem, OrderLineInput, StorefrontBundle } from '@/lib/eatery/types'
 import { ItemArt, TagList, ThemeScope } from './theme-scope'
 
+// More choices than this in one group → a grid of tiles instead of full-width rows.
+const TILE_AFTER = 4
+// More choices than this in the whole item → a small photo, so the choices fit.
+const COMPACT_AFTER = 6
+
 const delta = (n: number, currency: string) => (n === 0 ? '' : `${n > 0 ? '+' : '−'}${formatMoney(Math.abs(n), currency)}`)
 
 // Bottom sheet on phones, centred dialog on larger screens. Rendered in a
@@ -29,6 +34,7 @@ export const ItemSheet = ({
   onClose,
   onAdd,
   blocked,
+  quickPick,
 }: {
   bundle: StorefrontBundle
   item: MenuItem | null
@@ -37,6 +43,8 @@ export const ItemSheet = ({
   onAdd: (line: OrderLineInput) => void
   // Why ordering is off right now (closed, paused); the sheet stays browsable.
   blocked?: string | null
+  // Counter: an item whose only question is "pick one" (Drinks) is added the moment a choice is tapped.
+  quickPick?: boolean
 }) => {
   const { restaurant } = bundle
   const currency = restaurant.currency
@@ -61,6 +69,19 @@ export const ItemSheet = ({
   const price = linePrice(item, choices, picks, bundle.promotions, now)
   const total = lineAmount(price, qty)
   const pricedBy = priceGroup(item)
+  const choiceCount =
+    item.optionGroups.reduce((s, g) => s + g.choices.length, 0) + (item.combo?.slots ?? []).reduce((s, x) => s + x.choices.length, 0)
+  const compact = !!quickPick || choiceCount > COMPACT_AFTER
+  // One required pick-one question and nothing else: tapping a choice is the whole order.
+  const oneTap =
+    !!quickPick &&
+    !blocked &&
+    !item.combo &&
+    item.optionGroups.length === 1 &&
+    item.optionGroups[0].max === 1 &&
+    item.optionGroups[0].min === 1
+  const addNow = (groupId: string, choiceId: string) =>
+    onAdd({ itemId: item.id, quantity: qty, choices: { [groupId]: [choiceId] }, note: note.trim() || undefined })
 
   const toggle = (groupId: string, choiceId: string, single: boolean, max: number) =>
     setChoices((c) => {
@@ -102,21 +123,47 @@ export const ItemSheet = ({
             theme={restaurant.theme}
             className="flex max-h-[92dvh] sm:max-h-[86vh] flex-col overflow-hidden rounded-t-[22px] sm:rounded-[var(--e-radius)] shadow-2xl"
           >
-            <div className="relative flex-shrink-0">
-              <ItemArt name={item.name} imageUrl={item.imageUrl} theme={restaurant.theme} size="lg" className="h-44 sm:h-52 w-full" />
-              <Dialog.Close
-                className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full e-focus"
-                style={{ background: 'var(--e-surface)', color: 'var(--e-text)' }}
-                aria-label="Close"
+            {compact ? (
+              <div
+                className="relative flex flex-shrink-0 items-center gap-3 border-b px-5 pb-3 pt-4"
+                style={{ background: 'var(--e-surface)', borderColor: 'var(--e-border)' }}
               >
-                <X className="h-5 w-5" />
-              </Dialog.Close>
-              <span className="absolute left-1/2 top-2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-white/70 sm:hidden" aria-hidden />
-            </div>
+                <span className="absolute left-1/2 top-1.5 h-1.5 w-12 -translate-x-1/2 rounded-full bg-black/15 sm:hidden" aria-hidden />
+                <ItemArt
+                  name={item.name}
+                  imageUrl={item.imageUrl}
+                  theme={restaurant.theme}
+                  size="sm"
+                  className="h-14 w-14 flex-shrink-0 rounded-xl"
+                />
+                <div className="min-w-0 flex-1">
+                  <Dialog.Title className="e-display truncate text-[22px] leading-tight">{item.name}</Dialog.Title>
+                  {oneTap && <p className="text-xs font-semibold e-muted">Tap one to add it{qty > 1 ? ` × ${qty}` : ''}</p>}
+                </div>
+                <Dialog.Close
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full e-focus e-soft"
+                  aria-label="Close"
+                >
+                  <X className="h-5 w-5" />
+                </Dialog.Close>
+              </div>
+            ) : (
+              <div className="relative flex-shrink-0">
+                <ItemArt name={item.name} imageUrl={item.imageUrl} theme={restaurant.theme} size="lg" className="h-44 sm:h-52 w-full" />
+                <Dialog.Close
+                  className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full e-focus"
+                  style={{ background: 'var(--e-surface)', color: 'var(--e-text)' }}
+                  aria-label="Close"
+                >
+                  <X className="h-5 w-5" />
+                </Dialog.Close>
+                <span className="absolute left-1/2 top-2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-white/70 sm:hidden" aria-hidden />
+              </div>
+            )}
 
             <div className="flex-1 overflow-y-auto px-5 pb-6" style={{ background: 'var(--e-surface)' }}>
-              <div className="pt-5">
-                <Dialog.Title className="e-display text-[30px]">{item.name}</Dialog.Title>
+              <div className={compact ? 'pt-3' : 'pt-5'}>
+                {!compact && <Dialog.Title className="e-display text-[30px]">{item.name}</Dialog.Title>}
                 {item.description && (
                   <Dialog.Description id="item-desc" className="mt-1.5 text-[15px] e-muted leading-relaxed">
                     {item.description}
@@ -140,22 +187,22 @@ export const ItemSheet = ({
                       Choose 1
                     </span>
                   </legend>
-                  <div className="mt-2 grid gap-2">
+                  <div className={cn('mt-2 grid gap-2', slot.choices.length > TILE_AFTER && 'grid-cols-2 sm:grid-cols-3')}>
                     {slot.choices.map((c) => {
                       const it = itemsById.get(c.itemId)
                       if (!it) return null
                       const off = it.status !== 'available'
                       return (
-                        <label key={c.itemId} className="e-choice">
+                        <label key={c.itemId} className={cn('e-choice', slot.choices.length > TILE_AFTER && 'e-tile')}>
                           <input
                             type="radio"
                             name={`slot-${slot.id}`}
-                            className="h-5 w-5 accent-[var(--e-primary)]"
+                            className={slot.choices.length > TILE_AFTER ? 'sr-only' : 'h-5 w-5 accent-[var(--e-primary)]'}
                             checked={picks[slot.id] === c.itemId}
                             disabled={off}
                             onChange={() => setPicks((p) => ({ ...p, [slot.id]: c.itemId }))}
                           />
-                          <span className="flex-1 font-semibold">{it.name}</span>
+                          <span className={cn('font-semibold', slot.choices.length <= TILE_AFTER && 'flex-1')}>{it.name}</span>
                           <span className="text-sm e-muted">{off ? 'Sold out' : delta(c.upcharge, currency)}</span>
                         </label>
                       )
@@ -173,6 +220,9 @@ export const ItemSheet = ({
                 const single = g.max === 1
                 const picked = choices[g.id] ?? []
                 const full = !single && picked.length >= g.max
+                const tiles = g.choices.length > TILE_AFTER && !(!single && repeatable(g))
+                const priceOf = (c: (typeof g.choices)[number]) =>
+                  c.soldOut ? 'Sold out' : g === pricedBy ? formatMoney(c.priceDelta, currency) : delta(c.priceDelta, currency)
                 return (
                   <fieldset key={g.id} id={`opt-${g.id}`} className="mt-6">
                     <legend className="flex w-full items-center justify-between gap-2">
@@ -184,9 +234,22 @@ export const ItemSheet = ({
                         {g.min > 0 ? ' · required' : ''}
                       </span>
                     </legend>
-                    <div className="mt-2 grid gap-2">
+                    <div className={cn('mt-2 grid gap-2', tiles && 'grid-cols-2 sm:grid-cols-3')}>
                       {g.choices.map((c) => {
                         const checked = picked.includes(c.id)
+                        if (oneTap)
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              disabled={c.soldOut}
+                              onClick={() => addNow(g.id, c.id)}
+                              className={cn('e-choice', tiles && 'e-tile')}
+                            >
+                              <span className={cn('font-semibold', !tiles && 'flex-1 text-left')}>{c.name}</span>
+                              <span className="text-sm e-muted">{priceOf(c)}</span>
+                            </button>
+                          )
                         const price = c.soldOut ? 'Sold out' : delta(c.priceDelta, currency)
                         if (!single && repeatable(g)) {
                           const n = countOf(picked, c.id)
@@ -225,23 +288,17 @@ export const ItemSheet = ({
                           )
                         }
                         return (
-                          <label key={c.id} className="e-choice">
+                          <label key={c.id} className={cn('e-choice', tiles && 'e-tile')}>
                             <input
                               type={single ? 'radio' : 'checkbox'}
                               name={`group-${g.id}`}
-                              className="h-5 w-5 accent-[var(--e-primary)]"
+                              className={tiles ? 'sr-only' : 'h-5 w-5 accent-[var(--e-primary)]'}
                               checked={checked}
                               disabled={c.soldOut || (!checked && full)}
                               onChange={() => toggle(g.id, c.id, single, g.max)}
                             />
-                            <span className="flex-1 font-semibold">{c.name}</span>
-                            <span className="text-sm e-muted">
-                              {c.soldOut
-                                ? 'Sold out'
-                                : g === pricedBy
-                                  ? formatMoney(c.priceDelta, currency)
-                                  : delta(c.priceDelta, currency)}
-                            </span>
+                            <span className={cn('font-semibold', !tiles && 'flex-1')}>{c.name}</span>
+                            <span className="text-sm e-muted">{priceOf(c)}</span>
                           </label>
                         )
                       })}
@@ -292,9 +349,13 @@ export const ItemSheet = ({
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
-              <button type="button" onClick={add} className="e-btn flex-1 text-base" disabled={!!blocked}>
-                {blocked ?? `${restaurant.theme.copy.add} · ${formatMoney(total, currency)}`}
-              </button>
+              {oneTap ? (
+                <p className="flex-1 text-sm font-semibold e-muted">Set how many, then tap a choice above</p>
+              ) : (
+                <button type="button" onClick={add} className="e-btn flex-1 text-base" disabled={!!blocked}>
+                  {blocked ?? `${restaurant.theme.copy.add} · ${formatMoney(total, currency)}`}
+                </button>
+              )}
             </div>
           </ThemeScope>
         </Dialog.Content>

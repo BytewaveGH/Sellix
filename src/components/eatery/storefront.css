@@ -148,6 +148,25 @@ textarea.e-input {
   outline: 3px solid var(--e-primary-text);
   outline-offset: 2px;
 }
+/* Grid tile for long pick lists (drinks): name over price, so many fit on one screen. */
+.e-choice.e-tile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 60px;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  line-height: 1.2;
+}
+button.e-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.e-choice:focus-visible {
+  outline: 3px solid var(--e-primary-text);
+  outline-offset: 2px;
+}
 
 .e-leader {
   flex: 1;
