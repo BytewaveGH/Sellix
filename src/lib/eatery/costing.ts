@@ -52,6 +52,82 @@ export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 export const expenseLabel = (c: ExpenseCategory) => EXPENSE_CATEGORIES.find((x) => x.value === c)?.label ?? c
+// The daily sheet: Meat always first, then the restaurant's saved names (no repeats).
+export const dailyExpenseNames = (saved: string[] | undefined): string[] => {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const n of ['Meat', ...(saved ?? [])]) {
+    const k = n.trim().toLowerCase()
+    if (!k || seen.has(k)) continue
+    seen.add(k)
+    out.push(n.trim())
+  }
+  return out
+}
+
+// "YYYY-MM-DD" in local time, as expense dates are stored.
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export type ExpenseGrain = 'day' | 'week' | 'month'
+export interface ExpenseBucket {
+  from: Date
+  to: Date
+  label: string
+  // Long form for tooltips: "Tue 1 Dec", "Week of 30 Nov", "December 2026".
+  title: string
+  total: number
+  byName: Map<string, { name: string; amount: number }>
+}
+
+// The last `count` days / weeks (Monday start) / months, oldest first; the last one is the current.
+export const expenseBuckets = (expenses: Expense[], grain: ExpenseGrain, now: Date, count: number): ExpenseBucket[] => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const starts: Date[] = []
+  for (let i = count - 1; i >= 0; i--) {
+    if (grain === 'day') starts.push(new Date(today.getFullYear(), today.getMonth(), today.getDate() - i))
+    else if (grain === 'week') {
+      const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7))
+      starts.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7 * i))
+    } else starts.push(new Date(today.getFullYear(), today.getMonth() - i, 1))
+  }
+  const next = (d: Date) =>
+    grain === 'day'
+      ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+      : grain === 'week'
+        ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)
+        : new Date(d.getFullYear(), d.getMonth() + 1, 1)
+  const buckets: ExpenseBucket[] = starts.map((from) => ({
+    from,
+    to: next(from),
+    label:
+      grain === 'day'
+        ? from.toLocaleDateString(undefined, { day: 'numeric' })
+        : grain === 'week'
+          ? from.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+          : from.toLocaleDateString(undefined, { month: 'short' }),
+    title:
+      grain === 'day'
+        ? from.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+        : grain === 'week'
+          ? `Week of ${from.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+          : from.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+    total: 0,
+    byName: new Map(),
+  }))
+  for (const e of expenses) {
+    const b = buckets.find((x) => inRange(e.date, x.from, x.to))
+    if (!b) continue
+    const name = expenseName(e)
+    const k = name.toLowerCase()
+    const cur = b.byName.get(k) ?? { name, amount: 0 }
+    cur.amount = round2(cur.amount + e.amount)
+    b.byName.set(k, cur)
+    b.total = round2(b.total + e.amount)
+  }
+  return buckets
+}
+
 // The name to show: what the owner typed, else the preset's label.
 export const expenseName = (e: Pick<Expense, 'name' | 'category'>) => e.name?.trim() || expenseLabel(e.category)
 // A typed name that matches a preset (any case) files under it; anything else is 'other'.

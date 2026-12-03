@@ -31,6 +31,10 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
   const money = (n: number) => formatMoney(Math.round(n), r.currency)
   const loss = rep.netProfit < 0
   const low = o.ingredients.filter((i) => stockStatus(i) !== 'ok')
+  // No recipes at all: the owner tracks costs as daily expenses (meat, pepper…) instead.
+  // Profit is then sales − expenses − waste, so drop the ingredient columns and recipe nags.
+  const simple = o.recipes.length === 0
+  const segments = simple ? SEGMENTS.filter((s) => s.key !== 'costOfGoods') : SEGMENTS
   const base = Math.max(rep.sales, rep.costOfGoods + rep.waste + rep.expenses, 1)
 
   return (
@@ -50,7 +54,7 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
         />
       </div>
 
-      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <dl className={cn('grid grid-cols-2 gap-3', simple ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
         <div className="rounded-xl bg-stone-50 p-3">
           <dt className="text-xs font-semibold text-stone-500">Sales</dt>
           <dd className="text-2xl font-extrabold tabular-nums text-stone-900">{money(rep.sales)}</dd>
@@ -58,18 +62,20 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
             {rep.orders} orders · counter {money(rep.byChannel.counter)} · online {money(rep.byChannel.online)}
           </dd>
         </div>
+        {!simple && (
+          <div className="rounded-xl bg-stone-50 p-3">
+            <dt className="text-xs font-semibold text-stone-500">Ingredients used</dt>
+            <dd className="text-2xl font-extrabold tabular-nums text-stone-900">{money(rep.costOfGoods)}</dd>
+            <dd className="text-[11px] text-stone-500">
+              Gross profit {money(rep.grossProfit)} · {pct(rep.grossMargin)}
+            </dd>
+          </div>
+        )}
         <div className="rounded-xl bg-stone-50 p-3">
-          <dt className="text-xs font-semibold text-stone-500">Ingredients used</dt>
-          <dd className="text-2xl font-extrabold tabular-nums text-stone-900">{money(rep.costOfGoods)}</dd>
-          <dd className="text-[11px] text-stone-500">
-            Gross profit {money(rep.grossProfit)} · {pct(rep.grossMargin)}
-          </dd>
-        </div>
-        <div className="rounded-xl bg-stone-50 p-3">
-          <dt className="text-xs font-semibold text-stone-500">Waste & running costs</dt>
+          <dt className="text-xs font-semibold text-stone-500">{simple ? 'Expenses' : 'Waste & running costs'}</dt>
           <dd className="text-2xl font-extrabold tabular-nums text-stone-900">{money(rep.waste + rep.expenses)}</dd>
           <dd className="text-[11px] text-stone-500">
-            Waste {money(rep.waste)} · expenses {money(rep.expenses)}
+            {simple && !rep.waste ? 'Meat, gas, wages and the rest' : `Waste ${money(rep.waste)} · expenses ${money(rep.expenses)}`}
           </dd>
         </div>
         <div className={cn('rounded-xl p-3', loss ? 'bg-rose-50' : 'bg-teal-50')}>
@@ -88,9 +94,9 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
           <div
             className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-stone-100"
             role="img"
-            aria-label={SEGMENTS.map((s) => `${s.label}: ${money(Math.max(0, rep[s.key]))}`).join(', ')}
+            aria-label={segments.map((s) => `${s.label}: ${money(Math.max(0, rep[s.key]))}`).join(', ')}
           >
-            {SEGMENTS.map((s) => {
+            {segments.map((s) => {
               const v = Math.max(0, rep[s.key])
               return v > 0 ? (
                 <span
@@ -103,7 +109,7 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
             })}
           </div>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
-            {SEGMENTS.map((s) => (
+            {segments.map((s) => (
               <li key={s.key} className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} aria-hidden />
                 {s.label} <span className="font-semibold tabular-nums text-stone-800">{money(Math.max(0, rep[s.key]))}</span>
@@ -114,7 +120,7 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
       )}
 
       <div className="mt-4 flex flex-col gap-2">
-        {rep.uncostedLines > 0 && (
+        {!simple && rep.uncostedLines > 0 && (
           <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
             <span>
@@ -159,7 +165,7 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
                     <th className="font-semibold pb-1">Item</th>
                     <th className="font-semibold pb-1 text-right">Sold</th>
                     <th className="font-semibold pb-1 text-right">Sales</th>
-                    <th className="font-semibold pb-1 text-right">Profit</th>
+                    {!simple && <th className="font-semibold pb-1 text-right">Profit</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -168,9 +174,15 @@ export const ProfitPanel = ({ o, now, href }: { o: OwnerData & { restaurant: Res
                       <td className="py-1.5 font-semibold text-stone-800">{i.name}</td>
                       <td className="py-1.5 text-right tabular-nums text-stone-600">{i.sold}</td>
                       <td className="py-1.5 text-right tabular-nums text-stone-600">{money(i.revenue)}</td>
-                      <td className="py-1.5 text-right tabular-nums font-semibold text-stone-900">
-                        {i.costed ? `${money(i.profit)} · ${pct(i.margin)}` : <span className="text-stone-400 font-normal">no recipe</span>}
-                      </td>
+                      {!simple && (
+                        <td className="py-1.5 text-right tabular-nums font-semibold text-stone-900">
+                          {i.costed ? (
+                            `${money(i.profit)} · ${pct(i.margin)}`
+                          ) : (
+                            <span className="text-stone-400 font-normal">no recipe</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

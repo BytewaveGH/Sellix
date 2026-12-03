@@ -66,6 +66,9 @@ export interface Restaurant {
   acceptingOrders: boolean
   // Shows an 18+ notice on items that contain alcohol.
   servesAlcohol: boolean
+  // Expenses paid every day ("Meat", "Pepper grinding"): the daily sheet lists them for amounts.
+  // "Meat" is always on it, even when absent here.
+  dailyExpenses?: string[]
   createdAt: string
 }
 

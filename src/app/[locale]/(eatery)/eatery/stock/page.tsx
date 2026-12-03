@@ -12,6 +12,7 @@ import { amount, costLabels, fromTemplate, stockLabel, templatesFor } from '@/li
 import { formatMoney } from '@/lib/eatery/menu'
 import type { Expense, Ingredient, MenuItem, PackagingRule, Restaurant, StockMoveType } from '@/lib/eatery/types'
 import { EateryFrame, RestaurantSwitcher } from '../_components/frame'
+import { DailyExpenseSheet, ExpenseTrends } from '../_components/expenses'
 import {
   ExpenseForm,
   IngredientForm,
@@ -332,9 +333,12 @@ const StockScreen = ({ o }: { o: OwnerData & { restaurant: Restaurant } }) => {
         </TabsContent>
 
         <TabsContent value="expenses" className="mt-4">
-          <div className="flex justify-end mb-3">
-            <Button icon={Plus} onClick={() => setExpenseForm({ expense: null })}>
-              Record expense
+          <DailyExpenseSheet o={o} now={now} />
+          <ExpenseTrends o={o} now={now} />
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-[15px] font-bold text-stone-900">All expenses</h2>
+            <Button variant="secondary" icon={Plus} onClick={() => setExpenseForm({ expense: null })}>
+              Record a one-off expense
             </Button>
           </div>
           {o.expenses.length === 0 ? (

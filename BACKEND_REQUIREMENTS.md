@@ -476,6 +476,8 @@ PackagingRule { id, restaurantId, name, when, per, ingredients: [RecipeLine], ac
 StockMove  { id, restaurantId, ingredientId, type, quantity, totalCost, date, orderId?, supplier?, note?, entered? }
             quantity in the ingredient's unit; `entered` is how the owner typed it ("3 packs") — store as given
             type: "purchase" | "usage" | "return" | "waste" | "count"; never edited or deleted (422)
+Restaurant.dailyExpenses?: string[]  (owner's list of expenses paid every day, e.g. ["Meat", "Pepper grinding"];
+            free text, store as given; sent in the usual PUT /eatery/restaurants/:id body, return it on GET)
 Expense    { id, restaurantId, name?, category, amount, date, note? }
             name: free text, what the money went on ("Pepper grinding", "Okada to market"); max 80 chars, store as given
             category: "rent" | "staff" | "utilities" | "gas" | "transport" | "packaging" | "marketing" | "repairs" | "other"
