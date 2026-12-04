@@ -66,8 +66,7 @@ export const dailyExpenseNames = (saved: string[] | undefined): string[] => {
 }
 
 // "YYYY-MM-DD" in local time, as expense dates are stored.
-export const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export type ExpenseGrain = 'day' | 'week' | 'month'
 export interface ExpenseBucket {

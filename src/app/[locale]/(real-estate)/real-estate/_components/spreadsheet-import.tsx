@@ -76,17 +76,20 @@ const KINDS: Record<
     title: 'Import tenants',
     noun: 'record',
     file: 'tenants',
-    description: 'One row per tenant. Name a unit and a move-in date to move them in, with the advance they paid. Tenants already here are matched by phone number.',
+    description:
+      'One row per tenant. Name a unit and a move-in date to move them in, with the advance they paid. Tenants already here are matched by phone number.',
     sample: TENANTS_SAMPLE,
-    placeholder: 'name,phone,unit,moveIn,monthlyRent,paidEvery,advancePaid\nAma Mensah,024 412 3456,Room 1,01/03/2025,450,1 year advance,5400',
+    placeholder:
+      'name,phone,unit,moveIn,monthlyRent,paidEvery,advancePaid\nAma Mensah,024 412 3456,Room 1,01/03/2025,450,1 year advance,5400',
     columns: (
       <>
         <li>
-          <b>name</b> and <b>phone</b> (needed for new tenants), email, idType, idNumber, occupation, emergencyContactName, emergencyContactPhone, notes.
+          <b>name</b> and <b>phone</b> (needed for new tenants), email, idType, idNumber, occupation, emergencyContactName,
+          emergencyContactPhone, notes.
         </li>
         <li>
-          To move them in: <b>unit</b> (and property if two have the same name), <b>moveIn</b>, leaseEnd, monthlyRent (else the unit’s rent),
-          paidEvery (Monthly, Every 6 months, 1 year advance…), deposit, advancePaid, paymentMethod.
+          To move them in: <b>unit</b> (and property if two have the same name), <b>moveIn</b>, leaseEnd, monthlyRent (else the unit’s
+          rent), paidEvery (Monthly, Every 6 months, 1 year advance…), deposit, advancePaid, paymentMethod.
         </li>
         <li>Dates like 01/03/2025 are day first. A unit someone already rents is left alone.</li>
       </>
@@ -102,8 +105,8 @@ const KINDS: Record<
     columns: (
       <>
         <li>
-          <b>amount</b> and <b>paidOn</b> (needed), <b>tenant</b> or <b>phone</b>, unit (and property) if they rent more than one, method (Cash,
-          Mobile money, Bank transfer), reference, note.
+          <b>amount</b> and <b>paidOn</b> (needed), <b>tenant</b> or <b>phone</b>, unit (and property) if they rent more than one, method
+          (Cash, Mobile money, Bank transfer), reference, note.
         </li>
         <li>Import tenants first: a payment needs their tenancy.</li>
       </>
@@ -179,9 +182,15 @@ export const SpreadsheetImport = ({ kind, open, onOpenChange }: { kind: SheetKin
     setFailed(null)
     try {
       const res: RunResult = await actions.batch((w: Writer) =>
-        kind === 'units' ? runUnitsImport(plan as UnitsPlan, w) : kind === 'tenants' ? runTenantsImport(plan as TenantsPlan, w) : runPaymentsImport(plan as PaymentsPlan, w)
+        kind === 'units'
+          ? runUnitsImport(plan as UnitsPlan, w)
+          : kind === 'tenants'
+            ? runTenantsImport(plan as TenantsPlan, w)
+            : runPaymentsImport(plan as PaymentsPlan, w)
       )
-      toast.success([res.created && `${res.created} added`, res.updated && `${res.updated} updated`].filter(Boolean).join(', ') || 'Nothing to change')
+      toast.success(
+        [res.created && `${res.created} added`, res.updated && `${res.updated} updated`].filter(Boolean).join(', ') || 'Nothing to change'
+      )
       onOpenChange(false)
     } catch {
       // The toast says why. Rows saved before it stay saved; the preview now
@@ -229,7 +238,11 @@ export const SpreadsheetImport = ({ kind, open, onOpenChange }: { kind: SheetKin
           </Button>
         </div>
 
-        <Field label="Or paste from a spreadsheet" htmlFor={`${kind}-paste`} hint="Copy the rows from Excel or Google Sheets, header row included.">
+        <Field
+          label="Or paste from a spreadsheet"
+          htmlFor={`${kind}-paste`}
+          hint="Copy the rows from Excel or Google Sheets, header row included."
+        >
           <Textarea
             id={`${kind}-paste`}
             rows={5}
@@ -265,7 +278,9 @@ export const SpreadsheetImport = ({ kind, open, onOpenChange }: { kind: SheetKin
             <ul className="mt-2 divide-y divide-stone-100 rounded-xl border border-stone-200" aria-label="Import preview">
               {rows.map((r) => (
                 <li key={r.line} className="flex items-start gap-3 px-3 py-2 text-sm">
-                  <span className={cn('mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap', BADGE[r.action].className)}>
+                  <span
+                    className={cn('mt-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap', BADGE[r.action].className)}
+                  >
                     {BADGE[r.action].label}
                   </span>
                   <span className="min-w-0 w-2/5 truncate font-semibold text-stone-800">{r.label}</span>

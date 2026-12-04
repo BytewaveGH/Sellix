@@ -26,16 +26,59 @@ const TODAY = '2025-09-01'
 
 const portfolio = () => {
   const unitTypes: UnitType[] = [
-    { id: 1, name: 'Single room', bedrooms: 1, livingRooms: 0, facilities: ALL_SHARED, amenities: [], rentalMode: 'long-term', defaultMonthlyRent: 450, defaultNightlyRate: 0, maxGuests: 1 },
+    {
+      id: 1,
+      name: 'Single room',
+      bedrooms: 1,
+      livingRooms: 0,
+      facilities: ALL_SHARED,
+      amenities: [],
+      rentalMode: 'long-term',
+      defaultMonthlyRent: 450,
+      defaultNightlyRate: 0,
+      maxGuests: 1,
+    },
   ]
   const properties: Property[] = [{ id: 10, name: 'Asokwa Compound', type: 'compound-house', address: 'Plot 12', city: 'Kumasi' }]
   const units: Unit[] = [
-    { id: 100, propertyId: 10, unitTypeId: 1, name: 'Room 1', rentalMode: 'long-term', monthlyRent: 450, nightlyRate: 0, maxGuests: 1, availability: 'available' },
-    { id: 101, propertyId: 10, unitTypeId: 1, name: 'Room 2', rentalMode: 'long-term', monthlyRent: 500, nightlyRate: 0, maxGuests: 1, availability: 'available' },
-    { id: 102, propertyId: 10, unitTypeId: null, name: 'Guest flat', rentalMode: 'short-stay', monthlyRent: 0, nightlyRate: 300, maxGuests: 2, availability: 'available' },
+    {
+      id: 100,
+      propertyId: 10,
+      unitTypeId: 1,
+      name: 'Room 1',
+      rentalMode: 'long-term',
+      monthlyRent: 450,
+      nightlyRate: 0,
+      maxGuests: 1,
+      availability: 'available',
+    },
+    {
+      id: 101,
+      propertyId: 10,
+      unitTypeId: 1,
+      name: 'Room 2',
+      rentalMode: 'long-term',
+      monthlyRent: 500,
+      nightlyRate: 0,
+      maxGuests: 1,
+      availability: 'available',
+    },
+    {
+      id: 102,
+      propertyId: 10,
+      unitTypeId: null,
+      name: 'Guest flat',
+      rentalMode: 'short-stay',
+      monthlyRent: 0,
+      nightlyRate: 300,
+      maxGuests: 2,
+      availability: 'available',
+    },
   ]
   const tenants: Tenant[] = [{ id: 1000, fullName: 'Ama Mensah', phone: '024 412 3456', occupation: 'Nurse' }]
-  const leases: Lease[] = [{ id: 5000, unitId: 100, tenantId: 1000, startDate: '2025-03-01', monthlyRent: 450, billingCycleMonths: 12, securityDeposit: 450 }]
+  const leases: Lease[] = [
+    { id: 5000, unitId: 100, tenantId: 1000, startDate: '2025-03-01', monthlyRent: 450, billingCycleMonths: 12, securityDeposit: 450 },
+  ]
   const payments: RentPayment[] = [{ id: 7000, leaseId: 5000, amount: 5400, paidOn: '2025-03-01', method: 'momo', reference: 'MP1' }]
   return { unitTypes, properties, units, tenants, leases, payments }
 }
@@ -116,7 +159,14 @@ describe('properties & units', () => {
 
     const { w, calls } = recorder()
     expect(await runUnitsImport(plan, w)).toEqual({ created: 5, updated: 1 })
-    expect(calls.map((c) => `${c.op} ${c.r}`)).toEqual(['create properties', 'create properties', 'create units', 'create units', 'create units', 'update units'])
+    expect(calls.map((c) => `${c.op} ${c.r}`)).toEqual([
+      'create properties',
+      'create properties',
+      'create units',
+      'create units',
+      'create units',
+      'update units',
+    ])
     // New units point at the property created a moment before.
     expect(calls[3].body).toMatchObject({ name: 'Flat A1', propertyId: 90001, monthlyRent: 1200 })
     expect(calls[5]).toMatchObject({ id: 101, body: { monthlyRent: 550, availability: 'maintenance' } })
@@ -150,13 +200,21 @@ describe('tenants & tenancies', () => {
     const { w, calls } = recorder()
     expect(await runTenantsImport(plan, w)).toEqual({ created: 3, updated: 0 })
     expect(calls.map((c) => `${c.op} ${c.r}`)).toEqual(['create tenants', 'create tenants', 'create leases', 'create payments'])
-    expect(calls[2].body).toEqual({ unitId: 101, tenantId: 90001, startDate: '2025-06-15', monthlyRent: 500, billingCycleMonths: 6, securityDeposit: 0 })
+    expect(calls[2].body).toEqual({
+      unitId: 101,
+      tenantId: 90001,
+      startDate: '2025-06-15',
+      monthlyRent: 500,
+      billingCycleMonths: 6,
+      securityDeposit: 0,
+    })
     expect(calls[3].body).toEqual({ leaseId: 90003, amount: 3000, paidOn: '2025-06-15', method: 'momo', note: 'Advance at move-in' })
   })
 
   it('matches existing tenants by phone (either way of writing it) and updates only what changed', () => {
     const p = portfolio()
-    const csv = 'name,phone,occupation,email,unit,monthlyRent,paidEvery\nAma Mensah,+233 24 412 3456,Midwife,ama@x.com,Room 1,500,1 year advance'
+    const csv =
+      'name,phone,occupation,email,unit,monthlyRent,paidEvery\nAma Mensah,+233 24 412 3456,Midwife,ama@x.com,Room 1,500,1 year advance'
     const plan = planTenantsImport(csv, p, TODAY)
     expect(plan.preview[0].action).toBe('update')
     expect(plan.preview[0].detail).toBe('changes email, occupation; tenancy: changes rent')
@@ -236,8 +294,18 @@ describe('rent payments', () => {
 
   it('asks for the unit when the tenant rents two', () => {
     const p = portfolio()
-    p.leases.push({ id: 5001, unitId: 101, tenantId: 1000, startDate: '2025-04-01', monthlyRent: 500, billingCycleMonths: 1, securityDeposit: 0 })
-    expect(planPaymentsImport('tenant,amount,paidOn\nAma Mensah,500,01/08/2025', p, TODAY).preview[0].detail).toMatch(/rents more than one unit/)
+    p.leases.push({
+      id: 5001,
+      unitId: 101,
+      tenantId: 1000,
+      startDate: '2025-04-01',
+      monthlyRent: 500,
+      billingCycleMonths: 1,
+      securityDeposit: 0,
+    })
+    expect(planPaymentsImport('tenant,amount,paidOn\nAma Mensah,500,01/08/2025', p, TODAY).preview[0].detail).toMatch(
+      /rents more than one unit/
+    )
     const plan = planPaymentsImport('tenant,unit,amount,paidOn\nAma Mensah,Room 2,500,01/08/2025', p, TODAY)
     expect(plan.creates[0].leaseId).toBe(5001)
   })
@@ -245,7 +313,15 @@ describe('rent payments', () => {
   it('the sample file reads cleanly once its tenants are in', () => {
     const p = portfolio()
     p.tenants.push({ id: 1001, fullName: 'Kofi Boateng', phone: '055 987 6543' })
-    p.leases.push({ id: 5001, unitId: 101, tenantId: 1001, startDate: '2025-06-15', monthlyRent: 800, billingCycleMonths: 6, securityDeposit: 0 })
+    p.leases.push({
+      id: 5001,
+      unitId: 101,
+      tenantId: 1001,
+      startDate: '2025-06-15',
+      monthlyRent: 800,
+      billingCycleMonths: 6,
+      securityDeposit: 0,
+    })
     const plan = planPaymentsImport(PAYMENTS_SAMPLE, p, TODAY)
     // Ama's ₵5400 on 1 March is already recorded; Kofi's is new.
     expect(plan.preview.map((r) => r.action)).toEqual(['same', 'create'])

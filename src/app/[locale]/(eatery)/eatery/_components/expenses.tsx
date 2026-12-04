@@ -56,7 +56,8 @@ export const DailyExpenseSheet = ({ o, now }: { o: Owner; now: Date }) => {
       return { name, amount: s ? String(Math.round(s.amount * 100) / 100) : '', daily: true }
     })
     sums.forEach((s, k) => {
-      if (!daily.some((d) => d.toLowerCase() === k)) out.push({ name: s.name, amount: String(Math.round(s.amount * 100) / 100), daily: false })
+      if (!daily.some((d) => d.toLowerCase() === k))
+        out.push({ name: s.name, amount: String(Math.round(s.amount * 100) / 100), daily: false })
     })
     setRows(out)
     setSaved(false)
@@ -272,7 +273,12 @@ export const ExpenseTrends = ({ o, now }: { o: Owner; now: Date }) => {
     <Card className="p-5 mb-4">
       <SectionTitle title="Expenses over time" hint={`Last ${g.count} ${g.unit}s · tap a bar to compare it with the one before`} />
       <div className="mb-4 max-w-sm">
-        <Segmented ariaLabel="Compare by" value={grain} onChange={setGrain} options={GRAINS.map((x) => ({ value: x.value, label: x.label }))} />
+        <Segmented
+          ariaLabel="Compare by"
+          value={grain}
+          onChange={setGrain}
+          options={GRAINS.map((x) => ({ value: x.value, label: x.label }))}
+        />
       </div>
 
       <dl className="mb-4 grid grid-cols-3 gap-2">
@@ -298,7 +304,11 @@ export const ExpenseTrends = ({ o, now }: { o: Owner; now: Date }) => {
 
       {/* Single series: one hue; the selected bar is the strong step. Numbers are in the tooltip and the table below. */}
       <div className="relative">
-        <div className="absolute inset-x-0 border-t border-dashed border-stone-300" style={{ bottom: `${(avg / max) * 100}%` }} aria-hidden />
+        <div
+          className="absolute inset-x-0 border-t border-dashed border-stone-300"
+          style={{ bottom: `${(avg / max) * 100}%` }}
+          aria-hidden
+        />
         <ul className="flex h-40 items-end gap-1" aria-label={`Expenses by ${g.unit}`}>
           {buckets.map((b, i) => (
             <li key={b.from.toISOString()} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
@@ -325,7 +335,10 @@ export const ExpenseTrends = ({ o, now }: { o: Owner; now: Date }) => {
         {buckets.map((b, i) => (
           <span
             key={b.from.toISOString()}
-            className={cn('min-w-0 flex-1 truncate text-center text-[10px] tabular-nums', i === sel ? 'font-bold text-stone-900' : 'text-stone-400')}
+            className={cn(
+              'min-w-0 flex-1 truncate text-center text-[10px] tabular-nums',
+              i === sel ? 'font-bold text-stone-900' : 'text-stone-400'
+            )}
           >
             {b.label}
           </span>
@@ -352,7 +365,12 @@ export const ExpenseTrends = ({ o, now }: { o: Owner; now: Date }) => {
                   <td className="py-1.5 text-right tabular-nums text-stone-900">{money(n.now)}</td>
                   {prev && <td className="py-1.5 text-right tabular-nums text-stone-600">{money(n.before)}</td>}
                   {prev && (
-                    <td className={cn('py-1.5 text-right tabular-nums font-semibold', d > 0 ? 'text-rose-700' : d < 0 ? 'text-emerald-700' : 'text-stone-400')}>
+                    <td
+                      className={cn(
+                        'py-1.5 text-right tabular-nums font-semibold',
+                        d > 0 ? 'text-rose-700' : d < 0 ? 'text-emerald-700' : 'text-stone-400'
+                      )}
+                    >
                       {d === 0 ? '—' : `${d > 0 ? '+' : '−'}${money(Math.abs(d))}`}
                     </td>
                   )}
